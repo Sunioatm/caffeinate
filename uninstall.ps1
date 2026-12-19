@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\caffeinate'
 $normalizedInstallDir = [System.IO.Path]::GetFullPath($installDir).TrimEnd('\')
+
+Write-Host '[1/4] Checking your user PATH...'
 $currentUserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 $remainingEntries = @()
 
@@ -23,30 +25,34 @@ foreach ($entry in ($currentUserPath -split ';')) {
     $remainingEntries += $entry
 }
 
+Write-Host '[2/4] Removing caffeinate from your user PATH...'
 [Environment]::SetEnvironmentVariable('Path', ($remainingEntries -join ';'), 'User')
 
+Write-Host "[3/4] Removing installed files from $installDir..."
 if (Test-Path -LiteralPath $installDir) {
     Remove-Item -LiteralPath $installDir -Recurse -Force
 }
 
-if (-not ('CaffeinatePathNotify' -as [type])) {
+Write-Host '[4/4] Notifying Windows about the PATH change...'
+if (-not ('CaffeinatePathBroadcaster' -as [type])) {
     Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 
-public static class CaffeinatePathNotify
+public static class CaffeinatePathBroadcaster
 {
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    public static extern IntPtr SendMessageTimeout(
-        IntPtr hWnd, uint msg, IntPtr wParam, string lParam,
-        uint flags, uint timeout, out IntPtr result);
+    public static extern bool PostMessage(
+        IntPtr hWnd, uint msg, IntPtr wParam, string lParam);
 }
 "@ -Language CSharp -ErrorAction Stop
 }
 
-$messageResult = [IntPtr]::Zero
-[void][CaffeinatePathNotify]::SendMessageTimeout(
-    [IntPtr]65535, 0x001A, [IntPtr]::Zero, 'Environment', 2, 5000, [ref]$messageResult
+$posted = [CaffeinatePathBroadcaster]::PostMessage(
+    [IntPtr]65535, 0x001A, [IntPtr]::Zero, 'Environment'
 )
+if (-not $posted) {
+    Write-Warning 'Windows did not accept the PATH notification. Restart your terminal to refresh PATH.'
+}
 
-Write-Host "Removed caffeinate from $installDir and your user PATH."
+Write-Host 'Uninstallation completed.'
