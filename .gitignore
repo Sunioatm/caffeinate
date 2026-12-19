@@ -1,0 +1,7 @@
+# Editor and build artifacts
+.vs/
+.vscode/
+bin/
+obj/
+*.user
+*.suo
