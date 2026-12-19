@@ -20,16 +20,29 @@ foreach ($entry in ($currentUserPath -split ';')) {
     $remainingEntries += $entry
 }
 
-Write-Host '[2/5] Updating your user PATH...'
-[Environment]::SetEnvironmentVariable('Path', ($remainingEntries -join ';'), 'User')
+Write-Host "[2/5] Removing caffeinate files from $installDir..."
+if (Test-Path -LiteralPath $installDir -PathType Container) {
+    foreach ($file in @('caffeinate.ps1', 'caffeinate.cmd')) {
+        $installedFile = Join-Path $installDir $file
+        if (Test-Path -LiteralPath $installedFile -PathType Leaf) {
+            Remove-Item -LiteralPath $installedFile -Force
+        }
+    }
 
-Write-Host "[3/5] Removing installed files from $installDir..."
-if (Test-Path -LiteralPath $installDir) {
-    Remove-Item -LiteralPath $installDir -Recurse -Force
+    $remainingFiles = @(Get-ChildItem -LiteralPath $installDir -Force)
+    if ($remainingFiles.Count -eq 0) {
+        Remove-Item -LiteralPath $installDir -Force
+    }
+    else {
+        Write-Host 'Leaving the install folder because it contains other files.'
+    }
 }
 else {
-    Write-Host 'No installed files were found.'
+    Write-Host 'No installed folder was found.'
 }
+
+Write-Host '[3/5] Updating your user PATH...'
+[Environment]::SetEnvironmentVariable('Path', ($remainingEntries -join ';'), 'User')
 
 Write-Host '[4/5] Preparing the Windows environment notification...'
 if (-not ('CaffeinatePathNotifier' -as [type])) {
