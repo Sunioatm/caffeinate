@@ -41,7 +41,7 @@ With no duration or process ID, press Ctrl+C to stop.
     return
 }
 
-$unknownArguments = @($ExtraArguments | Where-Object { $_ -ne '--help' })
+$unknownArguments = @($ExtraArguments | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and $_ -ne '--help' })
 if ($unknownArguments.Count -gt 0) {
     throw "Unknown argument(s): $($unknownArguments -join ' ')"
 }
