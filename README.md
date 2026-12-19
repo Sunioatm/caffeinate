@@ -25,7 +25,9 @@ After installing, use the command without a file extension:
 
     caffeinate
     caffeinate --help
-    caffeinate -d -t 3600
+    caffeinate -d
+    caffeinate -s -t 3600
+    caffeinate -u -t 5
     caffeinate -w 1234
 
 You can also run it from the project folder without installing:
@@ -35,9 +37,12 @@ You can also run it from the project folder without installing:
 
 Options:
 
-- -i prevents idle sleep. This is the default, including when no options are supplied.
-- -d also keeps the display on.
-- -t seconds stops automatically after the given number of seconds.
+- -i prevents idle sleep, regardless of power source. This is the default when no power behavior flag is supplied.
+- -d keeps the system and display awake.
+- -s prevents idle sleep only while Windows reports AC power.
+- -u requests the system and display stay awake temporarily. It lasts 5 seconds by default, or for the duration given by -t. It does not simulate input.
+- -m is recognized for compatibility, but Windows has no disk-idle request equivalent; disks may still spin down.
+- -t seconds stops after the given number of seconds.
 - -w processId stays active until that process exits.
 - -h, -Help, and --help display help.
 
@@ -45,7 +50,7 @@ When both -t and -w are supplied, the command stops when either condition is met
 
 ## How it works
 
-The script uses the Windows SetThreadExecutionState API and clears its request when it exits. It does not simulate keyboard or mouse input, change the power plan, or override a manual sleep action such as closing a laptop lid.
+The script uses the Windows SetThreadExecutionState API and checks AC power for -s. It clears its request when it exits. Windows does not support declaring synthetic user activity through this API, so -u requests a temporary awake display instead of simulating input. Disk idle prevention with -m is not available through this implementation. The script does not change the power plan or override manual sleep actions such as closing a laptop lid.
 
 ## License
 
